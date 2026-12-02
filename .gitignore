@@ -1,0 +1,32 @@
+# Personal files: never uploaded
+# (settings.yaml may hold your Hugging Face token; profiles.custom.yaml = models you added in the app)
+settings.yaml
+profiles.custom.yaml
+profiles.custom.tmp
+*.json
+*.log
+*.lnk
+*.bak
+*.tmp
+old-source/
+_archive/
+backup*/
+
+# Big or machine-made folders
+ComfyUI/
+models/
+outputs/
+inputs/
+_downloads/
+_extract/
+*.safetensors
+*.exe
+
+# Build leftovers
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+.venv/
+venv/

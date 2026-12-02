@@ -1,0 +1,417 @@
+# Media Maker model registry.
+#
+# Each profile = one "thing you can generate with": the files it needs, where to get them,
+# which workflow family builds its ComfyUI graph, and sensible defaults for an RTX 5070 Ti (16 GB).
+#
+# vram_tier:  "16GB"        fits comfortably on the 5070 Ti
+#             "16GB-offload" works, but ComfyUI streams weights from system RAM -> slower; 32 GB+ RAM advised
+#             "24GB+"       really wants a bigger card; will run with heavy offload, expect slow
+#
+# Files are looked up in <Media Maker>/models/<dir>/<name>. `url: null` = you supply it yourself.
+# Recipes mirror the official Comfy-Org workflow templates (templates/*.json in Comfy-Org/workflow_templates).
+
+shared_files:
+  qwen3vl_4b_fp8: &qwen3vl_4b_fp8
+    name: qwen3vl_4b_fp8_scaled.safetensors
+    dir: text_encoders
+    url: https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors
+    size_gb: 4.9
+  qwen_image_vae: &qwen_image_vae
+    name: qwen_image_vae.safetensors
+    dir: vae
+    url: https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors
+    size_gb: 0.25
+  qwen_3_4b: &qwen_3_4b
+    name: qwen_3_4b.safetensors
+    dir: text_encoders
+    url: https://huggingface.co/Comfy-Org/flux2-klein/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors
+    size_gb: 8.0
+  flux2_vae: &flux2_vae
+    name: flux2-vae.safetensors
+    dir: vae
+    url: https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors
+    size_gb: 0.35
+  umt5_xxl_fp8: &umt5_xxl_fp8
+    name: umt5_xxl_fp8_e4m3fn_scaled.safetensors
+    dir: text_encoders
+    url: https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+    size_gb: 6.7
+  wan21_vae: &wan21_vae
+    name: wan_2.1_vae.safetensors
+    dir: vae
+    url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+    size_gb: 0.25
+  ltx25_video_vae: &ltx25_video_vae
+    name: ltx-2.5-video-vae-bf16.safetensors
+    dir: vae
+    url: https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors
+    size_gb: 1.0
+    gated: true
+  ltx25_audio_vae: &ltx25_audio_vae
+    name: ltx-2.5-audio-vae-bf16.safetensors
+    dir: vae
+    url: https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors
+    size_gb: 0.3
+    gated: true
+  ltx25_text_encoder: &ltx25_text_encoder
+    name: gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+    dir: text_encoders
+    url: https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+    size_gb: 12.5
+    gated: true
+  ltx25_upscaler: &ltx25_upscaler
+    name: ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+    dir: latent_upscale_models
+    url: https://huggingface.co/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+    size_gb: 1.0
+    gated: true
+  ltx25_transformer: &ltx25_transformer
+    name: ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+    dir: diffusion_models
+    url: https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+    size_gb: 21.5
+    gated: true
+
+profiles:
+
+  # ─────────────────────────── IMAGE ───────────────────────────
+
+  krea2-desirex:
+    name: "Krea 2 · DesireX x2 (INT8 ConvRot) — your local model"
+    family: krea2
+    kind: image
+    modes: [t2i, img2img]
+    vram_tier: "16GB"
+    license: "Krea 2 Community License (non-commercial-ish: <$1M revenue, content filtering required)"
+    notes: >
+      Community merge of Krea 2 (12B DiT, 16-ch Qwen-Image VAE, Qwen3-VL-4B text encoder) exported in
+      ComfyUI's native INT8 ConvRot format. "Fastest" = Turbo-style distilled sampling: 8 steps, CFG 1.
+      If results look over-sharpened try 6 steps; if soft, try 10-12 with CFG 1.5-2 and a real negative prompt.
+    files:
+      diffusion_model:
+        name: BSSDesirexKrea2_x2INT8ConvrotFastest.safetensors
+        dir: diffusion_models
+        url: null
+        size_gb: 12.25
+      text_encoder: *qwen3vl_4b_fp8
+      vae: *qwen_image_vae
+    defaults: {width: 1024, height: 1024, steps: 8, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {clip_type: krea2}
+
+  krea2-cyberrealistic-w4a4:
+    name: "Krea 2 · Babe25 × CyberRealistic (ConvRot W4A4 int4) — your local model"
+    family: krea2
+    kind: image
+    modes: [t2i, img2img]
+    vram_tier: "16GB"
+    license: "Krea 2 Community License"
+    notes: >
+      Krea 2 Turbo merge (Babe25 + CyberRealistic v2.0) quantized to ComfyUI's native ConvRot W4A4 — 7.4 GB, the
+      lightest Krea 2 here, with the most VRAM headroom for 2K output. 4-bit activations can lose fine detail vs the
+      INT8 DesireX build; compare the two on the same seed. 8 steps, CFG 1.
+    files:
+      diffusion_model:
+        name: krea2WRC8_3210425.safetensors
+        dir: diffusion_models
+        url: null
+        size_gb: 6.9
+      text_encoder: *qwen3vl_4b_fp8
+      vae: *qwen_image_vae
+    defaults: {width: 1024, height: 1024, steps: 8, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {clip_type: krea2}
+
+  krea2-sickrealism:
+    name: "Krea 2 · Sickrealism v4.0 (fp16, loaded as fp8) — your local model"
+    family: krea2
+    kind: image
+    modes: [t2i, img2img]
+    vram_tier: "16GB"
+    license: "Krea 2 Community License"
+    notes: >
+      Community realism merge (70% Sickrealism v1.5 + 30% v3.0), shipped as full fp16 (25.6 GB). ComfyUI casts it to
+      fp8 while loading so it fits in 16 GB (~13 GB); the first load reads 25 GB from disk and takes a while.
+      Assumed Turbo-based: 8 steps, CFG 1. If images come out noisy or unfinished it is RAW-based — use ~28 steps
+      and CFG 3-4 with a negative prompt. For best quality on a 24 GB+ card set weight_dtype back to default.
+    files:
+      diffusion_model:
+        name: krea2Sickrealism_v40_fp16.safetensors
+        dir: diffusion_models
+        url: null
+        size_gb: 25.64
+      text_encoder: *qwen3vl_4b_fp8
+      vae: *qwen_image_vae
+    defaults: {width: 1024, height: 1024, steps: 8, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {clip_type: krea2, weight_dtype: fp8_e4m3fn}
+
+  krea2-restyle-anime:
+    name: "Krea 2 · Restyle photo → anime (Sickrealism, vision reference)"
+    family: krea2
+    kind: image
+    modes: [img2img, restyle]
+    vram_tier: "16GB"
+    license: "Krea 2 Community License"
+    notes: >
+      Give it a photo: it is used as the img2img start AND shown to the Qwen3-VL text encoder as "Picture 1", so the
+      model redraws the same scene in a new medium. Keeps composition, pose and background; it is a restyle, not a
+      likeness tool, so faces can drift. Strength 0.75 default — below ~0.7 looks like a filtered photo, 0.80 for
+      landscapes / wide shots. Output keeps the photo's aspect ratio at ~1 MP. Example prompt: "Redraw Picture 1 as a
+      painterly cel-shaded anime illustration. Keep the exact composition, pose, framing and background."
+      Uses your Sickrealism merge (a realism model — if the anime look is weak, try krea2-turbo or a RedCraft Krea 2).
+    files:
+      diffusion_model:
+        name: krea2Sickrealism_v40_fp16.safetensors
+        dir: diffusion_models
+        url: null
+        size_gb: 25.64
+      text_encoder: *qwen3vl_4b_fp8
+      vae: *qwen_image_vae
+    defaults: {width: 1024, height: 1024, steps: 10, cfg: 1.0, sampler: euler, scheduler: simple, denoise: 0.75}
+    params: {clip_type: krea2, weight_dtype: fp8_e4m3fn, restyle: true, megapixels: 1.0}
+
+  krea2-turbo:
+    name: "Krea 2 Turbo (INT8 ConvRot, official)"
+    family: krea2
+    kind: image
+    modes: [t2i, img2img]
+    vram_tier: "16GB"
+    license: "Krea 2 Community License"
+    notes: "Official Comfy-Org build of Krea 2 Turbo. 8 steps, CFG 1. Natural, photographic look. Supports 1K-2K output."
+    files:
+      diffusion_model:
+        name: krea2_turbo_int8_convrot.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_int8_convrot.safetensors
+        size_gb: 13.5
+      text_encoder: *qwen3vl_4b_fp8
+      vae: *qwen_image_vae
+    defaults: {width: 1024, height: 1024, steps: 8, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {clip_type: krea2}
+
+  krea2-turbo-nvfp4:
+    name: "Krea 2 Turbo (NVFP4 — Blackwell native, half the VRAM)"
+    family: krea2
+    kind: image
+    modes: [t2i, img2img]
+    vram_tier: "16GB"
+    license: "Krea 2 Community License"
+    notes: "7.7 GB NVFP4 build. RTX 50-series has hardware FP4 — fastest Krea 2 you can run on the 5070 Ti, slight quality loss vs INT8."
+    files:
+      diffusion_model:
+        name: krea2_turbo_nvfp4.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_nvfp4.safetensors
+        size_gb: 7.7
+      text_encoder: *qwen3vl_4b_fp8
+      vae: *qwen_image_vae
+    defaults: {width: 1024, height: 1024, steps: 8, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {clip_type: krea2}
+
+  z-image-turbo:
+    name: "Z-Image Turbo (6B, INT8 ConvRot)"
+    family: z_image
+    kind: image
+    modes: [t2i, img2img]
+    vram_tier: "16GB"
+    license: "Apache-2.0"
+    notes: "Very fast 6B model, strong prompt adherence and text rendering. 8 steps, CFG 1, res_multistep sampler."
+    files:
+      diffusion_model:
+        name: z_image_turbo_int8_convrot.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors
+        size_gb: 6.3
+      text_encoder:
+        name: qwen_3_4b_fp8_mixed.safetensors
+        dir: text_encoders
+        url: https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors
+        size_gb: 4.4
+      vae:
+        name: ae.safetensors
+        dir: vae
+        url: https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors
+        size_gb: 0.34
+    defaults: {width: 1024, height: 1024, steps: 8, cfg: 1.0, sampler: res_multistep, scheduler: simple}
+    params: {clip_type: lumina2, shift: 3.0}
+
+  flux2-klein-4b:
+    name: "FLUX.2 [Klein] 4B Distilled — text-to-image + image edit"
+    family: flux2_klein
+    kind: image
+    modes: [t2i, edit]
+    vram_tier: "16GB"
+    license: "Apache-2.0"
+    notes: "4-step distilled. Same model does t2i and reference-image editing (pass --image). Tiny and fast."
+    files:
+      diffusion_model:
+        name: flux-2-klein-4b.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/flux2-klein/resolve/main/split_files/diffusion_models/flux-2-klein-4b.safetensors
+        size_gb: 8.0
+      text_encoder: *qwen_3_4b
+      vae: *flux2_vae
+    defaults: {width: 1024, height: 1024, steps: 4, cfg: 1.0, sampler: euler}
+    params: {distilled: true}
+
+  flux2-klein-4b-base:
+    name: "FLUX.2 [Klein] 4B Base (undistilled, uses CFG + negative prompt)"
+    family: flux2_klein
+    kind: image
+    modes: [t2i, edit]
+    vram_tier: "16GB"
+    license: "Apache-2.0"
+    notes: "20 steps, CFG 5, real negative prompt. Slower but more controllable than the distilled build."
+    files:
+      diffusion_model:
+        name: flux-2-klein-base-4b.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/flux2-klein/resolve/main/split_files/diffusion_models/flux-2-klein-base-4b.safetensors
+        size_gb: 8.0
+      text_encoder: *qwen_3_4b
+      vae: *flux2_vae
+    defaults: {width: 1024, height: 1024, steps: 20, cfg: 5.0, sampler: euler}
+    params: {distilled: false}
+
+  qwen-image-2.1:
+    name: "Qwen-Image 2.1 (20B, INT8 ConvRot)"
+    family: qwen_image_21
+    kind: image
+    modes: [t2i, img2img]
+    vram_tier: "24GB+"
+    license: "Apache-2.0"
+    notes: >
+      Top-tier text rendering and layout. 20B weights (~20 GB INT8) + 8B text encoder: on a 16 GB card ComfyUI
+      will offload to system RAM — it runs, but slowly, and you want 48 GB+ system RAM.
+    files:
+      diffusion_model:
+        name: qwen_image_2.1_int8_convrot.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors
+        size_gb: 20.5
+      text_encoder:
+        name: qwen3vl_8b_int8_convrot.safetensors
+        dir: text_encoders
+        url: https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors
+        size_gb: 9.0
+      vae:
+        name: qwen_image_2.1_vae_bf16.safetensors
+        dir: vae
+        url: https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors
+        size_gb: 0.5
+    defaults: {width: 1024, height: 1024, steps: 25, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {clip_type: qwen_image}
+
+  # ─────────────────────────── VIDEO ───────────────────────────
+
+  wan22-5b:
+    name: "Wan 2.2 TI2V 5B (fp16) — text/image-to-video, 720p"
+    family: wan22_5b
+    kind: video
+    modes: [t2v, i2v]
+    vram_tier: "16GB"
+    license: "Apache-2.0"
+    notes: "The sweet spot for 16 GB: 5B dense model, 24 fps, up to 1280x704. ~5 s clip (121 frames) at 20 steps."
+    files:
+      diffusion_model:
+        name: wan2.2_ti2v_5B_fp16.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors
+        size_gb: 10.0
+      text_encoder: *umt5_xxl_fp8
+      vae:
+        name: wan2.2_vae.safetensors
+        dir: vae
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors
+        size_gb: 1.4
+    defaults: {width: 1280, height: 704, length: 121, fps: 24, steps: 20, cfg: 5.0, sampler: uni_pc, scheduler: simple}
+    params: {shift: 8.0}
+
+  wan22-14b-i2v:
+    name: "Wan 2.2 14B Image-to-Video (fp8, MoE high/low) + Lightning 4-step"
+    family: wan22_14b
+    kind: video
+    modes: [i2v]
+    vram_tier: "16GB-offload"
+    license: "Apache-2.0"
+    notes: "Best open i2v quality. Two 14B experts (~14 GB each fp8) swap through system RAM on a 16 GB card. Lightning LoRAs make it 4 steps / CFG 1."
+    files:
+      high_noise:
+        name: wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+        size_gb: 14.3
+      low_noise:
+        name: wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+        size_gb: 14.3
+      lora_high:
+        name: wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+        dir: loras
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+        size_gb: 0.6
+      lora_low:
+        name: wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+        dir: loras
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+        size_gb: 0.6
+      text_encoder: *umt5_xxl_fp8
+      vae: *wan21_vae
+    defaults: {width: 640, height: 640, length: 81, fps: 16, steps: 4, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {shift: 5.0, lightning: true, mode: i2v}
+
+  wan22-14b-t2v:
+    name: "Wan 2.2 14B Text-to-Video (fp8, MoE high/low) + Lightning 4-step"
+    family: wan22_14b
+    kind: video
+    modes: [t2v]
+    vram_tier: "16GB-offload"
+    license: "Apache-2.0"
+    notes: "Same two-expert setup as the i2v profile, text-only."
+    files:
+      high_noise:
+        name: wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors
+        size_gb: 14.3
+      low_noise:
+        name: wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors
+        dir: diffusion_models
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors
+        size_gb: 14.3
+      lora_high:
+        name: wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+        dir: loras
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+        size_gb: 0.6
+      lora_low:
+        name: wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors
+        dir: loras
+        url: https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors
+        size_gb: 0.6
+      text_encoder: *umt5_xxl_fp8
+      vae: *wan21_vae
+    defaults: {width: 640, height: 640, length: 81, fps: 16, steps: 4, cfg: 1.0, sampler: euler, scheduler: simple}
+    params: {shift: 5.0, lightning: true, mode: t2v}
+
+  ltx-2.5:
+    name: "LTX-2.5 22B Distilled (INT8 ConvRot) — video WITH audio, t2v + i2v"
+    family: ltx25
+    kind: video
+    modes: [t2v, i2v]
+    vram_tier: "24GB+"
+    license: "LTX-2.5 license (gated HF repo — accept terms + set hf_token in settings.yaml)"
+    notes: >
+      Generates synchronized audio + video at 1280x720/24fps in two passes (half-res, then 2x latent upscale).
+      21.5 GB transformer + 12.5 GB Gemma-4 text encoder: on the 5070 Ti this offloads heavily. Works, but slow;
+      keep clips to ~3-5 s. Needs an HF token because Lightricks gates the repo.
+    files:
+      diffusion_model: *ltx25_transformer
+      text_encoder: *ltx25_text_encoder
+      vae: *ltx25_video_vae
+      audio_vae: *ltx25_audio_vae
+      upscaler: *ltx25_upscaler
+    defaults: {width: 1280, height: 720, seconds: 5, fps: 24, cfg: 1.0, sampler: euler_ancestral}
+    params:
+      negative: "pc game, console game, video game, cartoon, childish, ugly"
+      sigmas_stage1: "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+      sigmas_stage2: "0.85, 0.7250, 0.4219, 0.0"

@@ -1,0 +1,4 @@
+# Media Maker's own (tiny) dependencies. ComfyUI's dependencies live inside ComfyUI/ after `setup`.
+pyyaml>=6.0
+requests>=2.31
+websocket-client>=1.6
