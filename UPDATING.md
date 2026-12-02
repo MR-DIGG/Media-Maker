@@ -15,7 +15,10 @@ Ian says **"update"** → Claude:
 1. Checks the newest successful run of *Build MediaMaker.exe* and downloads `MediaMaker.exe` from the
    `latest` release, for example:
 
-       gh release download latest --repo MR-DIGG/Media-Maker --pattern MediaMaker.exe --clobber
+       id=$(gh api repos/MR-DIGG/Media-Maker/releases/tags/latest \
+              --jq '.assets[] | select(.name=="MediaMaker.exe") | .id')
+       gh api -H "Accept: application/octet-stream" \
+          repos/MR-DIGG/Media-Maker/releases/assets/$id > MediaMaker.exe
 
 2. Copies it into the app folder on Ian's PC
    (`C:\Users\iguth\Documents\Claude\Projects\Media Maker`) using folder access, after first moving the
