@@ -75,6 +75,7 @@ jobs:
         with:
           name: MediaMaker
           path: dist/MediaMaker.exe
+          retention-days: 3
 
       - name: Publish as the "latest" release
         if: github.ref == 'refs/heads/main'
